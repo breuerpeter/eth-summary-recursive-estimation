@@ -1,0 +1,815 @@
+\documentclass[6pt]{scrartcl}
+\usepackage[blue,bold,english,i]{mssummary}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\input{mspreamble}
+\lecturename{Recursive Estimation 2021}
+\email{Peter Breuer (based on Thomas Etterlin), pbreuer@ethz.ch}
+
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
+% smaller sub/super scripts
+\DeclareMathSizes{6}{6}{4}{4}
+
+
+\DeclareMathOperator{\vdts}					% Small font environment dots
+	{\resizebox{!}{8pt}{$\vdots$}}			%		   
+\DeclareMathOperator{\ddts}					%
+	{\resizebox{!}{8pt}{$\ddots$}}		%
+\DeclareMathOperator{\cdts}					%
+	{\resizebox{6.5pt}{!}					%
+	{\raisebox{2pt}{$\cdots$}}}				%
+\DeclareMathOperator{\hdts}					%
+	{\resizebox{6.5pt}{!}{$\hdots$}\,}		%
+
+% https://tex.stackexchange.com/questions/47400/remove-vertical-space-around-align
+\usepackage{etoolbox}
+\newcommand{\zerodisplayskips}{%
+	\setlength{\abovedisplayskip}{1pt}%
+	\setlength{\belowdisplayskip}{1pt}%
+	\setlength{\abovedisplayshortskip}{1pt}%
+	\setlength{\belowdisplayshortskip}{1pt}}
+\appto{\normalsize}{\zerodisplayskips}
+\appto{\small}{\zerodisplayskips}
+\appto{\footnotesize}{\zerodisplayskips}
+
+\begin{document}
+
+\raggedcolumns
+%\setlength{\abovedisplayskip}{4.0pt plus 2.0pt minus 2.0pt}
+%\setlength{\belowdisplayskip}{4.0pt plus 2.0pt minus 2.0pt}
+
+\begin{multicols*}{4}
+
+\section*{Basics of Probability Theory}
+
+\subsection*{Random Variables (General)} 
+
+\subsubsection*{Probability Density Function (PDF)} 
+\begin{align*}
+	p_x(x) &\geq 0 \;\forall\, x \in \mathcal{X}&\text{and} && \textstyle{\sum}_\mathcal{X} p_x(x) &= 1.
+\end{align*}
+
+\subsubsection*{Joint Probability Density Function over $x$ and $y$}
+\begin{align*}
+	p_{xy}(x,y) &\geq 0 \; \forall \, x \in \mathcal{X}, \forall \,y \in \mathcal{Y} & \text{and}&& \textstyle{\sum}_\mathcal{X} \textstyle{\sum}_\mathcal{Y} p_{xy}(x,y) = 1
+\end{align*}
+\begin{itemize}
+    \item Generalizes to an arbitrary number of RVs
+\end{itemize}
+
+\subsubsection*{Marginalization (Sum Rule)}
+\begin{align*}
+	p_x(x) = \textstyle{\sum}_\mathcal{Y} p_{xy}(x,y) ; \quad p_{x\given z} (x\given z) = \textstyle{\sum}_\mathcal{Y} p_{x,y\given z}(x,y\given z)
+\end{align*}
+\begin{itemize}
+    \item Generalizes to an arbitrary number of RVs
+\end{itemize}
+
+\subsubsection*{Conditioning (Product Rule)}
+\begin{itemize}
+    \item $p_{x|y}(\bar{x}\given \bar{y}) = \frac{p_{xy}(\bar{x},\bar{y})}{p_y(y)},\ p(\bar{y}) \neq 0$
+    \begin{itemize}
+        \item PDF of $x$ conditioned on $y$
+        \item Generalizes to an arbitrary number of RVs: $p_{x|y,z}=\frac{p_{x,y,z}}{p_{y,z}}$ etc.
+    \end{itemize}
+    \item $p_{x\given y,z} = \frac{p_{x,y\given z}}{p_{y\given z}};\quad p_{z|x}=\int_{-\infty}^\infty p_{z|\xi,x}\cdot p_{\xi|x}d\xi$
+\end{itemize}
+
+\subsubsection*{Total Probability Theorem}
+\begin{align*}
+	p_x(x) &=  \textstyle{\sum}_\mathcal{Y} p_{x|y}(x\given y) p_y(y)
+\end{align*}
+
+\subsection*{Uniform Random Variable}
+
+\begin{itemize}
+    \item Symmetric uniform distribution around $0$ in interval $[-\bar{s},\bar{s}]$:\\
+    $p_x=\frac{1}{2\bar{s}},\ \sigma_x^2=\frac{\bar{s}^2}{3}$
+    \item Asymmetric uniform distribution in interval $[a,b]$:\\
+    $p_x=\frac{1}{b-a},\ \ev[]{x}=\frac{a+b}{2},\ \var{x}=\begin{cases}\frac{(b-a)^2}{12},\quad \text{CRV}\\ \frac{(b-a)(b-a+2)}{12},\quad \text{DRV}\end{cases}$
+\end{itemize}
+
+
+\subsection*{Gaussian Random Variable (GRV)}
+
+\begin{itemize}
+    \item PDF of scalar GRV: $p(x\given \mu, \sigma^2) = \frac{1}{\sqrt{2\pi\sigma^2}}\exp\left(-\frac{{(x-\mu)}^2}{2\sigma^2}\right)$
+    \item PDF of $d$-dimensional vector-valued GRV:
+\begin{align*}
+  p(x\given \mu, \Sigma) &= \frac{1}{\sqrt{(2\pi)^d\det(\mat{\Sigma})}}\exp\left(-\frac{1}{2}(x-\mu)^\top \mat{\Sigma}\inv (x-\mu)\right)
+\end{align*}
+\begin{itemize}
+    \item If $\mat{\Sigma}\in\R^{d\times d}$ is diagonal with entries $\{\sigma_1^2, \hdots, \sigma_d^2\}$\\
+    ($x_i$ are spatially mutually independent): $p(x) = \prod_i p(x_i\given \mu_i, \sigma_i^2)$
+\end{itemize}
+    \item Affine transformation:\\
+    $x=my+b$ with $y\sim \mathcal{N}(\mu, \sigma^2) \Rightarrow x \sim \mathcal{N}(b+m\mu, m^2\sigma^2)$
+    \item Linear combination of joint GRVs:\\
+    $z = M_x x + M_y y$ with $ x\sim \mathcal{N}(\mu_x, \Sigma_x), y\sim \mathcal{N}(\mu_y, \Sigma_y)$\\
+    $\Rightarrow z\sim \mathcal{N}(M_x \mu_x + M_y \mu_y, M_x \Sigma_x M_x^T + M_y \Sigma_y M_y^T)$
+    \item Multiplication of scalar GRVs:\\
+    $\mathcal{N}(\mu_{1},\,\sigma^{2}_{1})\cdot\mathcal{N}(\mu_{2},\,\sigma^{2}_{2})= \mathcal{N}\left(\dfrac{\sigma^{2}_{1}\mu_{2}+\sigma^{2}_{2}\mu_{1}}{\sigma^{2}_{1}+\sigma^{2}_{2}}\,\dfrac{\sigma^{2}_{1}\sigma^{2}_{2}}{\sigma^{2}_{1}+\sigma^{2}_{2}}\right)$
+    \item Bivariate normal/jointly Gaussian RVs $x$ and $y$: $(x,y)^\top$ is Gaussian\\
+    $\Leftrightarrow x\sim\mathcal{N},\ y\sim\mathcal{N}$ and $x$ and $y$ independent
+    
+\end{itemize}
+
+
+\subsection*{Conditional PDFs}
+\begin{itemize}
+    \item Sum- and product rules also apply
+\end{itemize}
+
+\subsubsection*{Independence of RVs $x$ and $y$}
+\begin{center}
+  $p(x\given y) = p(x) \Leftrightarrow p(x,y)=p(x)p(y)$.
+\end{center}
+
+\subsubsection*{Conditional Independence of RVs $x$ and $y$ on RV $z$}
+\begin{center}
+  $p(x\given y,z) = p(x\given z)\Rightarrow p(x,y\given z) = p(x\given z) p(y\given z).$
+\end{center}
+\begin{itemize}
+    \item Knowledge of $z$ makes $x$ \& $y$ independent
+\end{itemize}
+
+\subsection*{Expected Value}
+\begin{itemize}
+    \item General: $\ev{x} \defeq \textstyle{\sum}_\mathcal{X} x\cdot p_x(x) ; \quad \ev{x\given y} \defeq \textstyle{\sum}_\mathcal{X} x\cdot p_{x\given y}(x\given y)$
+    \item $\ev{xy}= \ev{x}\cdot \ev{y}$ if $x$ and $y$ independent
+\end{itemize}
+
+\subsubsection*{Law of the Unconscious Statistician \textnormal{(no need to find $p(y)$)}}
+\begin{itemize}
+    \item $y = g(x)$ with $y \in \mathcal{Y} = g(\mathcal{X})$
+    \item $y$ is also an RV with $\ev{y} = \textstyle{\sum}_\mathcal{Y} y p_y(y) = \textstyle{\sum}_\mathcal{X} g(x)p_x(x)$
+\end{itemize}
+
+
+%\vfill\null
+%\columnbreak
+
+
+\subsection*{Variance}
+\begin{itemize}
+    \item Scalar RV variance and vector RV covariance defined as
+    \begin{align*}
+        \Sigma=\var{x} \defeq \ev{(x - \ev{x})(x - \ev{x})^T} = \ev{x^2} - \ev{x}^2\\
+        \Leftrightarrow \ev{x^2}=\var{x}+\ev[]{x}^2\overset{x\sim\mathcal{N}(\mu,\sigma^2)}{=}\sigma^2+\mu
+    \end{align*}
+    \item In the scalar case: $\var{aX+b}=a^{2}\var{X}$
+    \item DRVs: $\var{x} = \textstyle{\sum}_i p_i(x_i - \mu_i)^2$
+\end{itemize}
+
+
+\subsection*{Change of Variables}
+\begin{itemize}
+    \item Wanted: $p_x(x)$
+    \item Given: $p_y(y)$, $x = g(y)$, $y = h(x) = g^{-1}(x)$
+\end{itemize}
+
+\subsubsection*{Discrete Random Variable}
+
+\begin{itemize}
+    \item $\mathcal{Y}_j = \{ y_{j,i} \}$ is the set of all $y \in \mathcal{Y}$ such that $g(y_{j,i}) = x_j\in \mathcal{X}$
+\end{itemize}
+\begin{align*}
+  p_x(x_j) = \textstyle{\sum}_{\mathcal{Y}_j}p_y(y_{j,i}) = \textstyle{\sum}_{\bar{y}:g(\bar{y})=\bar{x}}p_y(\bar{y})\\
+  p_x(\bar{x}) = \textstyle{\sum}_{g(\bar{y})=\bar{x}}p_y(\bar{y})
+\end{align*}
+
+\subsubsection*{Continuous Random Variable}
+\begin{itemize}
+    \item $g$ is continuously differentiable and strictly monotonic
+    \item Assuming $x = g(y)$ has a unique solution in terms of $x$
+    \item Scalar CRV: $p_x(x) = \frac{p_y(h(x))}{\abso{\frac{\dd g(h(x))}{\dd y}}}$; $\quad p_{z\given x} = \frac{p_{w\given x}(h(z,x))}{\abso{\frac{\dd g(x,h(z,x))}{\dd w}}}$
+    \begin{itemize}
+        \item Conditional scalar CRV: 
+    \end{itemize}
+    \item Vector CRV: $p_x(x) = p_y(h(x))\abso{\det\left(\frac{\partial g}{\partial y}(h(x))\right)}\inv$
+\end{itemize}
+
+\subsection*{Bayes' Theorem}
+\begin{align*}
+  p(x\given y) = \frac{p(y\given x)p(x)}{p(y)=const.};\quad
+  p(x\given y, z) = \frac{p(y\given x, z)p(x\given z)}{p(y\given z)=const.}
+\end{align*}
+
+\subsubsection*{Generalization to Multiple Observations}
+Given $N$ possibly vector-valued, on $x$ conditionally independent observations $z_1, \hdots, z_N$ (with independent noise), Bayes' Theorem states:
+  $p(x\given z_1, \hdots, z_N) = \frac{p(x)\textstyle{\prod}_i f(z_i\given x)}{f(z_1, \hdots, z_N)} =
+  \text{posterior} = \frac{\text{prior} \cdot \text{measurement likelihood}}{\text{normalization}}$
+
+\subsection*{Sampling a Distribution}
+\begin{itemize}
+    \item Goal: sample from arbitrary distribution
+    \item Given: uniformly distributed CRV $u \in (0,1)$
+\end{itemize}
+
+\subsubsection*{One DRV}
+In order to sample a desired PDF $\hat{p}_x(x)$ for a DRV $x$:
+\begin{enumerate}
+  \item Compute the cum. dist. function $\hat{F}_x(x) \defeq \sum_{\check{x} = -\infty}^x \hat{p}_x(\check{x})$
+  \item Solve for $x$ such that $\hat{F}_x(x-1) < u \leq \hat{F}_x(x)$.
+\end{enumerate}
+
+\subsubsection*{Multiple DRVs}
+Let $x, y$ be scalar DRVs with desired joint PDF $\hat{p}_{xy}(x,y)$.
+\begin{enumerate}
+  \item Decompose $\hat{p}_{xy}(x,y) = \hat{p}_{x|y}(x|y)\hat{p}_y(y)$.
+  \item Apply algorithm for one DRV to get value for $y$ via $\hat{p}_y(y)$.
+  \item Apply the same algorithm to get a value for $x$ via $\hat{p}_{x|y}(x|y)$.
+\end{enumerate}
+
+\subsubsection*{One CRV} 
+To sample a desired PDF $\hat{p}_x(x)$ for a CRV $x, \mathcal{X} = (-\infty, \infty)$:
+\begin{enumerate}
+  \item Compute the cum. dist. function $\hat{F}_x(x)\defeq \int_{-\infty}^x \hat{p}_x(\check{x})\dd \check{x}$
+  \item Let $x$ be \emph{any} solution to $u = \hat{F}_x(x)$, $x$ has PDF $\hat{p}_x(x)$.
+\end{enumerate}
+
+\subsubsection*{Multiple CRVs}
+Let $x, y$ be scalar DRVs with desired joint PDF $\hat{p}_{xy}(x,y)$.
+\begin{enumerate}
+  \item Decompose $\hat{p}_{xy}(x,y) = \hat{p}_{x|y}(x|y)\hat{p}_y(y)$.
+  \item Apply algorithm for one CRV to get value for $y$ via $\hat{p}_y(y)$.
+  \item Apply the same algorithm to get a value for $x$ via $\hat{p}_{x|y}(x|y)$.
+\end{enumerate} 
+
+
+\vfill\null
+\columnbreak
+
+
+\section*{Bayesian Tracking}
+Let $x(k) \in \mathcal{X}$ be the vector-valued state at time $k = 0, 1, \hdots$ that is to be estimated. Assume $x(k)$ is discrete and $\abso{\mathcal{X}} < \infty$. Let $z(k)$, $k = 1, 2, \hdots$ be a discrete or continuous vector-valued measurement.
+
+\subsection*{Process and Measurement Models}
+\begin{itemize}
+    \item Process model: $x(k) = q_{k-1}(x(k\uminus 1), v(k\uminus 1))$\\
+    ($u(k)$ absorbed in $q_{k-1}$ and $h(k)$)
+    \item Measurement model: $z(k) = h(k)(x(k), w(k))$\\
+    ($x_0$, $\{v(k)\}$ and $\{w(k)\}$ are independent with known PDFs)
+\end{itemize}
+
+\subsection*{Prior Update}
+\begin{itemize}
+    \item State prediction $x(k)$ at time $k$ based on all past measurements $z(1{:}k\uminus 1)$
+\begin{align*}
+  p(x(k)\given z(1{:}k\uminus 1)) = \textstyle{\sum}_{x(k\uminus 1)} \underbrace{p(x(k)\given x(k\uminus 1))}_\text{process model}\underbrace{p(x(k\uminus 1)\given z(1{:}k\uminus 1))}_\text{previous iteration}
+\end{align*}
+\end{itemize}
+
+\subsection*{Measurement Update}
+\begin{itemize}
+    \item Combination of prior with new observations:
+    \begin{align*}
+  p(x(k)\given z(1{:}k) = \frac{\overbrace{p(z(k)\given x(k))}^\text{measurement likelihood} \overbrace{p(x(k)\given z(1{:}k\uminus 1))}^\text{prior}}{\underbrace{\textstyle{\sum}_{\bar{x}(k)\in\mathcal{X}}p(z(k)\given \bar{x}(k)) p(\bar{x}(k)\given z(1{:}k\uminus 1))}_\text{normalization}}
+\end{align*}
+\end{itemize}
+
+
+\section*{Estimates from Probability Distributions} 
+
+\subsection*{Maximum Likelihood (ML)}
+\begin{itemize}
+    \item Best explains observation $z$, given observation model $p(z\given x)$:
+\begin{align*}
+  \hat{x}^\text{ML} = \text{arg}\max_{x\in\mathcal{X}} p(z\given x)
+\end{align*}
+\end{itemize} 
+\begin{itemize}
+    \item For multiple i.i.d.\ observations $\{z_1, \hdots, z_n\}$:
+\begin{align*}
+  \hat{x}^\text{ML} = \text{arg}\max_{x\in\mathcal{X}} \textstyle{\prod}_i p(z_i\given x) \to \frac{\partial}{\partial x}\textstyle{\sum}_i \log p(z_i \given x) \meq 0
+\end{align*}
+\item Same as least squares solution when errors are independent, zero mean, same variance, normally distributed
+\end{itemize}
+
+\subsection*{Maximum A Posteriori (MAP)} 
+\begin{itemize}
+    \item Take prior knowledge into account:
+    \begin{align*}
+  \hat{x}^\text{MAP} = \text{arg}\max_{x\in\mathcal{X}}p(z\given x) p(x)
+\end{align*}
+\end{itemize}
+\begin{itemize}
+    \item For multiple i.i.d.\ observations $\{z_1, \hdots, z_n\}$:\\
+      $\hat{x}^\text{MAP} = \text{arg}\max_{x}\left\{ \textstyle{\prod}_i p(z_i\given x)\right \} p(x)\\
+      \to \frac{\partial}{\partial x}\textstyle{\sum}_i \left( \log p(z_i \given x) + \log p(x) \right) \meq 0$
+\item Will never yield impossible $x$
+\end{itemize}
+
+\subsection*{Minimum Mean Squared Error (MMSE)}
+\begin{itemize}
+    \item A posteriori estimate that minimizes the mean squared error:
+    \begin{align*}
+       \hat{x}^\text{MMSE} &= \text{arg}\min_{\hat{x}\in\mathcal{X}}\ev[x]{(\hat{x}-x)^\top (\hat{x}-x) \given \bar{z}}=\ev[x]{x\given \bar{z}}\\
+       \hat{x}^\text{MMSE} &= \text{arg}\min_{\hat{x}\in\mathcal{X}}\ev[x]{(\hat{x}-x)^\top (\hat{x}-x)}=\ev[x]{x}
+    \end{align*}
+    \item $\hat{x}^\text{MMSE}$ minimizes variance but $p_x(\hat{x}^\text{MMSE})$ could be $0$
+\end{itemize}
+
+\subsection*{Standard Weighted Least Squares (WLS)} 
+\subsubsection*{Neglecting Prior Knowledge on $x$}
+\begin{itemize}
+    \item $z(1{:}k)=H(1{:}k)x+w(1{:}k)$
+    \item $R(1{:}k):=\var{w(1{:}k)}=\text{diag}(R(1),...,R(k))$
+    \item $\hat{x}=\text{arg}\min_{\hat{x}}(\bar{z}(1{:}k)-H(1{:}k)\hat{x})^\top R(1{:}k)\inv (\bar{z}(1{:}k)-H(1{:}k)\hat{x})$\\
+    $=(H(1{:}k)^\top R(1{:}k)\inv H(1{:}k))\inv H(1{:}k)^\top R(1{:}k)\inv \bar{z}(1{:}k)$
+    \item Problem: full LS problem (with growing dimensions) needs to be solved at every time step $k$
+\end{itemize}
+\subsubsection*{Incorporating Prior Knowledge on $x$}
+\begin{itemize}
+    \item Define $r\sim\mathcal{N}(0,P_x)\Rightarrow x=\hat{x}_0+r$
+    \item It holds that $\ev[]{x}=\ev[]{\hat{x}_0+r}=\hat{x}_0$ and $\var{x}=\var{r}=P_x$
+    \item $z(1{:}k)=H(1{:}k)x+w(1{:}k)$ and $\hat{x}_0=x-r \rightarrow y=Mx+q,$ where
+        $y\defeq\begin{bmatrix}\hat{x}_0\\z(1{:}k)\end{bmatrix}, M\defeq\begin{bmatrix}\mathbb{I}\\H(1{:}k)\end{bmatrix}, q\defeq\begin{bmatrix}-r\\w(1{:}k)\end{bmatrix}$
+    \item $\hat{x}(k)=\text{arg}\min_{\hat{x}}(y-M\hat{x})^\top S\inv (y-m\hat{x})\\
+    =(M^\top S\inv M)\inv M^\top S\inv y,$ where $S\defeq\begin{bmatrix}P_x & 0\\0 & R(1{:}k)\end{bmatrix}$
+\end{itemize}
+
+
+\subsection*{Recursive Least Squares (RLS)}
+\begin{itemize}
+    \item Equivalent to KF with $A(k\uminus1)=1$, $q=0,\ \forall k$
+\end{itemize}
+\subsubsection*{Observation Model}
+\begin{itemize}
+    \item Observation model: $z(k) = H(k) x + w(k)$\\
+    $z(k), w(k) \in \R^m, x\in \R^n, \ev{w(k)} = 0, R(k) = \var{w(k)}$
+\end{itemize}
+
+\subsubsection*{Initialization}
+\begin{itemize}
+    \item Initialize algorithm with $\hat{x}(0) = \bar{x} = \ev{x}, P(0) = P_x = \var{x}$
+\end{itemize}
+  
+\subsubsection*{Update}
+\begin{small}
+    \begin{itemize}
+        \item $K(k) = \text{arg}\min_{K}\text{trace}(P(k))= \text{arg}\min_{K}\ev[e]{e^\top(k)e(k)}\\
+        = P(k\uminus 1)H(k)^\top \left[H(k)P(k\uminus 1)H(k)^\top + R(k)\right]\inv$
+        \item $\hat{x}(k) = \hat{x}(k\uminus 1) + K(k) [z(k) - H(k)\hat{x}(k\uminus 1)]$
+        \item $P(k) = \var{e(k)}\\
+        = [\mathbb{I}-K(k)H(k)]P(k\uminus 1)[\mathbb{I}-K(k)H(k)]^\top + K(k) R(k) K(k)^\top$
+        \item $e(k) = [\mathbb{I} - K(k) H(k)]e(k\uminus 1) - K(k) w(k)$
+    \end{itemize}
+\end{small}
+
+
+\section*{The Kalman Filter}
+\begin{itemize}
+    \item Keeps track of $p(x(k)\given z(1{:}k)$
+    \item Conditions:
+    \begin{itemize}
+        \item Underlying system is linear, time-varying
+        \item All noise is Gaussian, zero-mean
+        \item Initial state is Gaussian
+    \end{itemize}
+\end{itemize}
+
+\subsection*{Process and Measurement Models}
+\begin{itemize}
+    \item $x(k) = A(k\uminus 1)x(k\uminus 1) + B(k\uminus 1)u(k\uminus 1) + Dv(k\uminus 1)$\\
+    where $v(k) \sim \gauss{0,Q(k)=DqD^\top}$ is process noise
+    \item $z(k) = H(k)x(k) + w(k)$\\
+    where $w(k) \sim \gauss{0, R(k)}$ is sensor noise
+    \item Initial state: $x_0 \sim \gauss{\mu_0, P_0}$
+\end{itemize}
+
+\subsection*{Time Varying Kalman Filter}
+\begin{itemize}
+    \item Exact solution to the Bayesian tracking problem for linear systems with Gaussian distributions (noise and initial value)
+\end{itemize}
+
+\subsubsection*{Initialization} 
+\begin{align*}
+  \hat{x}_m(0) = \ev{x(0)}=\bar{x}(0) && P_m(0) = \var{x(0)}=P(0)
+\end{align*}
+
+\subsubsection*{Prior Update (Prediction Step)}
+\begin{itemize}
+    \item $\hat{x}_p(k) =A(k\uminus 1)\hat{x}_m(k\uminus 1) + B(k\uminus 1)u(k\uminus 1)$\\
+    $(=\ev{x(k)|z(k\uminus 1)})$
+    \item $P_p(k) = A(k\uminus 1)P_m(k\uminus 1) A(k\uminus 1)^\top + Q(k\uminus 1)$\\
+    $(=\var{x(k)|z(k\uminus 1)})$
+\end{itemize}
+
+\subsubsection*{A Posteriori Update (Measurement Update Step)} 
+\begin{itemize}
+    \item $K(k) = P_p(k) H(k)^\top \left[H(k)P_p(k)H(k)^\top + R(k)\right]\inv$
+    \item $\hat{x}_m(k) = \hat{x}_p(k) + K(k)(z(k) - H(k)\hat{x}_p(k))$\\
+    $(=\ev{x(k)|z(1{:}k)})$
+    \item $P_m(k) = [\mathbb{I} - K(k)H(k)]P_p(k)$\\
+    $=[\mathbb{I} - K(k)H(k)]P_p(k)[\mathbb{I}-K(k)H(k)]^\top + K(k)R(k)K(k)^\top$
+    \item $e(k) = [\mathbb{I} - K(k)H(k)]A(k\uminus 1)e(k\uminus 1) + [\mathbb{I}-K(k)H(k)]v(k\uminus 1) - K(k)w(k)$
+    \begin{itemize}
+        \item $\ev[]{e(k)}=0\ \forall k$ if TVKF is initialized with true mean of $x(0)$
+    \end{itemize}
+\end{itemize}
+
+\subsection*{The Kalman Filter as State Observer} 
+\begin{itemize}
+    \item Underlying system is linear, time-invariant and matrices are constant $\forall k$
+    \item Reliable state estimation iff LTI system is observable
+    \begin{itemize}
+        \item $\lim_{k\to \infty} P_p(k) = P_{p,\infty} < \infty \Rightarrow P_{m,\infty} < \infty, K_\infty < \infty$
+        \item Standard deviation: $\sqrt{P_m(k)}$ ($\approx 68\%$ within)
+    \end{itemize}
+\end{itemize}
+
+\vfill\null
+\columnbreak
+
+\subsubsection*{Observability}
+\begin{itemize}
+    \item Observability matrix $\mathcal{O}$ for deterministic LTI systems (no noise):\\
+    $\mathcal{O} \defeq \mtrx{H & HA & \hdts & HA^{n-1}}^\top$
+    \item Equivalent statements:
+    \begin{itemize}
+        \item The pair $(A, H)$ is observable
+        \item Knowledge of $z(0{:}n\uminus 1)$ and $u(0{:}n\uminus 1)$ suffices to determine $x(0)$
+        \item $\text{rank}\left(\mathcal{O}\right) = n$
+        \item $\mtrx{A-\lambda\mathbb{I} \\ H}$ is full rank for all $\lambda\in\C$ of A (PBH-Test)\\
+        Note: $\text{rank}(A-\lambda \mathbb{I}) = n$ except for eigenvalues $\lambda$
+\end{itemize}
+\end{itemize}
+
+
+\subsubsection*{Detectability \textnormal{(Observable $\implies$ Detectable)}}
+\begin{itemize}
+    \item System detectable if all unstable modes are observable
+    \item Equivalent statements:
+    \begin{itemize}
+        \item The pair $(A, H)$ is detectable
+        \begin{itemize}
+            \item Note: if not, $\exists\ |\lambda|\geq 1$ and $v\neq 0$ s.t. $\begin{cases}Av=\lambda v\\Hv=0\end{cases}$
+        \end{itemize}
+        \item For a deterministic LTI system:\\
+        $\lim_{k \rightarrow \infty} z(k) = 0 \Rightarrow \lim_{k \rightarrow \infty} x(k)=0, \quad \forall x_0 \in \mathbb{R}^n$
+        \item $\mtrx{A-\lambda\mathbb{I} \\ H}$ is full rank for all $\lambda\in\C$ with $\abso{\lambda} \geq 1$ (PBH-Test)\\
+        Note: $\text{rank}(A-\lambda \mathbb{I}) = n$ except for eigenvalues $\lambda$ of $A$
+\end{itemize}
+    \item If $(A, H)$ is not observable but detectable $\exists$ a state transformation $T$ s.t.
+    \begin{align*}
+      TAT\inv &= \mtrx{A_{11} & 0 \\ A_{21} & A_{22}} & HT\inv &= \mtrx{H_1 & 0}
+    \end{align*}
+    where $(A_{11}, H_1)$ is observable
+\end{itemize}
+
+\subsubsection*{Stabilizability \textnormal{(Controllability $\implies$ Stabilizability)}}
+\begin{itemize}
+    \item System stabilizable if all unstable modes are controllable
+    \item Controllability matrix $\mathcal{R}=(AB,A^2B,...,A^{n-1}B)$
+    \item System $(A, B)$ stabilizable if $\exists$ a matrix $F$ s.t. $A-BF$ is stable\\
+    Check rank $\mtrx{A-I\lambda & B}$ for all pos. EV
+    \item Duality b/w observability/detectability and controllability/stabilizability:
+    \begin{itemize}
+        \item $(A,B)$ is controllable iff. $(A^\top,B^\top)$ is observable
+        \item $(A,B)$ is stabilizable $\Leftrightarrow (A^\top, B^\top)$ is detectable
+    \end{itemize}
+\end{itemize}
+
+
+\subsection*{The Steady-State Kalman Filter}
+\begin{itemize}
+    \item $K(k) = K_\infty$ used $\forall k$ for a simpler KF implementation
+\end{itemize}
+
+\subsubsection*{Computation of The Steady-State Kalman Gain} 
+\begin{itemize}
+    \item Discrete algebraic Riccati equation (DARE):\\
+    $P(k\unitaryplus 1)= AP(k) A^\top + Q - AP(k) H^\top (HP_{k} H^\top + R)\inv\! HP(k) A^\top$\\
+    $P_\infty = AP_\infty A^\top + Q - AP_\infty H^\top (HP_\infty H^\top + R)\inv\! HP_\infty A^\top$\\
+    \textsc{MATLAB}: $[P_\infty,L,G]=dare(A^\top,H^\top,Q,R)$\\
+    $K_\infty = P_\infty H^\top \!\!\left(HP_\infty H^\top + R\right)\inv, P_{\infty}=\mtrx{P_{11} & P_{12} \\ P_{21} & P_{22}}$
+    \item $P_\infty$ is symmetric, positive semidefinite
+\end{itemize}
+
+
+\subsubsection*{The Steady-State Estimator}
+\begin{itemize}
+    \item $\hat{x}(k) = (\mathbb{I} - K_\infty H)A\hat{x}(k\uminus 1) + (\mathbb{I} - K_\infty H)Bu(k\uminus 1) + K_\infty z(k)$\\
+    $= \hat{A}\hat{x}(k\uminus 1) + \hat{B}u(k\uminus 1) + K_\infty z(k)$, where $\hat{x}(k) \defeq \hat{x}_m(k)$
+    \item Estimator error: $e(k) \defeq x(k) - \hat{x}(k)$
+    \begin{itemize}
+        \item $e(k) = (\mathbb{I} - K_\infty H)A e(k\uminus 1) + (\mathbb{I} - K_\infty H)v(k\uminus 1) - K_\infty w(k)$
+        \item Stable error dynamics if $|\lambda_i(\mathbb{I} - K_\infty H)A| < 1$
+        \item $\ev{e(k)} = (\mathbb{I} - K_\infty H) A\cdot\ev{e(k\uminus 1)}= ((\mathbb{I} - K_\infty H) A)^{k}\cdot\ev{e_{0}}$\\
+        Note that $\ev{e(k)} \to 0$ as $k \to \infty$ iff $(\mathbb{I} - K_\infty H) A$ is stable
+    \end{itemize}
+    \item Assume $R>0$ and $Q\geq0$ with $G$ s.t. $Q = GG^T$,\\
+    equivalent statements:
+    \begin{itemize}
+        \item $(A, H)$ is detectable and $(A, G)$ is stabilizable.
+        \item DARE has unique positive semidefinite solution $P_\infty$ and the resulting $(\mathbb{I} - K_\infty H)A$ is stable, and $\lim_{k\to\infty} P_p(k) = P_\infty$ for any initial $P_p(1) \geq 0$ (and hence any $P_m(0) = P(0) \geq 0$)
+    \end{itemize}
+    \item Note: $Q>0$ (positive definite) $\iff (A,G)$ stabilizable $\iff$ all unstable modes are excited by noise
+    \item $P_m(k) = \var{e(k)}$ with $\lim\limits_{k\rightarrow\infty} P_m(k) = \lim\limits_{k\rightarrow\infty} \var{e(k)} \eqqcolon \tilde{P}$\\
+    $\Rightarrow P_\infty = A\tilde{P}A^T + Q$ (and $\tilde{P} = [\mathbb{I} - K_\infty H]P_\infty$)
+    \item Scalar cases: 
+    \begin{itemize}
+        \item $|a|<1$: $\exists$ unique $P_\infty\geq 0$ $(=0$ if $q=0)$
+        \item $|a|\geq 1,h\neq 0,q>0$: $\exists$ unique $P_\infty\geq 0$
+        \item $|a|\geq 1,h=0,q>0$: $\nexists P_\infty \geq 0$ (KF diverges)
+        \item $|a|>1,h=0,q=0$: $\exists$ unique $P_\infty=0$
+        \item $|a|>1,h\neq 0,q=0$: $\exists$ two $P_\infty\geq 0$, with one being $P_\infty=0$
+    \end{itemize}
+    \item $Q\uparrow\ \Rightarrow\lambda_i\to 0$ (faster convergence to TVKF but worse, noisy estimates)
+    \item $\frac{R}{Q}\downarrow\ \Rightarrow K_\infty\uparrow$ (more emphasis on measurements)
+\end{itemize}
+
+
+\section*{The Extended Kalman Filter (EKF)}
+\begin{itemize}
+    \item Applicable to nonlinear systems (system linearized about latest estimate)
+    \item EKF variables $\hat{x}_p,\hat{x}_m,P_p,P_m$ are only approximations of mean and variance (exact iff process model $q$ and $\ev[]{\cdot}$ commute)
+    \item EKF is thus less accurate but therefore computationally tractable
+    \item EKF performs well if $x\approx \hat{x}_m$, etc. i.e. values that we linearize about
+\end{itemize}
+
+\subsection*{Discrete-Time EKF}
+
+\subsubsection*{Process and Measurement Models}
+\begin{itemize}
+    \item $x(k) = q_{k\uminus 1}(x(k\uminus 1), u(k\uminus 1), v(k\uminus 1))$
+    \item $z(k) = h_k(x(k), w(k))$
+\end{itemize}
+
+\subsubsection*{Notation}
+\begin{align*}
+  \ev{x_0} &= \bar{x}_0 & \ev{v(k\uminus 1)} &= \bar{v}(k\uminus 1) & \ev{w(k)} &= \bar{w}_{k}  \\
+  \var{x_0} &= P_0 & \var{v(k\uminus 1)} &= Q(k\uminus 1) & \var{w(k)} &= R(k)
+\end{align*}
+where $x_0$, $\{v(k)\}$ and $\{w(k)\}$ are independent with known PDFs
+
+\subsubsection*{Initialization}
+\begin{align*}
+  \hat{x}_0^m = \bar{x} = \ev{x} && P_0^m = \bar{P}_x = \var{x}.
+\end{align*}
+
+\subsubsection*{Prior Update}
+\begin{itemize}
+    \item $A(k\uminus 1) = \frac{\partial q_{k\uminus 1}}{\partial x(k\uminus 1)}(\hat{x}_m(k\uminus 1), u(k\uminus 1), \bar{v}(k\uminus 1))$
+    \item $L(k\uminus 1) = \frac{\partial q_{k\uminus 1}}{\partial v(k\uminus 1)}(\hat{x}_m(k\uminus 1), u(k\uminus 1), \bar{v}(k\uminus 1))$
+    \item $\hat{x}_p(k) = q_{k\uminus 1}(\hat{x}_m(k\uminus 1), u(k\uminus 1), \bar{v}(k\uminus 1))$
+    \item $P_p(k) = A(k\uminus 1)P_m(k\uminus 1) A(k\uminus 1)^\top + L(k\uminus 1) Q(k\uminus 1) L(k\uminus 1)^\top$
+\end{itemize}
+
+\subsubsection*{Measurement Update}
+\begin{itemize}
+    \item $H(k) = \frac{\partial h_k}{\partial x(k)}(\hat{x}_p(k),\bar{w}(k)), \quad  M(k) = \frac{\partial h_k}{\partial w(k)}(\hat{x}_p(k), \bar{w}(k))$
+    \item $K(k) = P_p(k)H(k)^\top\!\!\left(H(k)P_p(k)H(k)^\top + M(k)R(k)M(k)^\top\right)\inv$
+    \item $\hat{x}_m(k) = \hat{x}_p(k) + K(k)\left[z(k) - h_k(\hat{x}_p(k), \bar{w}(k))\right]$
+    \item $P_m(k) = \left(\mathbb{I} - K(k) H(k)\right)P_p(k)$
+\end{itemize}
+
+
+\subsection*{Hybrid EKF}
+\begin{itemize}
+    \item Process model: continuous time, measurement model: discrete time
+\end{itemize}
+\subsubsection*{Process and Measurement Models} 
+\begin{itemize}
+    \item $\dot{x}(t) = q(x(t), u(t), v(t), t)$
+    \item $z(k) = h_k(x(k), w(k))\quad \ev{w(k)} = 0, \var{w(k)} = R$
+    \item CT process noise modeled as white noise:
+    \begin{align*}
+        \ev{v(t)} = 0 && \ev{v(t)v^\top(t+T)} = Q_c\delta(\tau).
+    \end{align*}
+\end{itemize}
+
+\subsubsection*{Prior Update (Prediction Step)}
+\begin{itemize}
+    \item Prior mean update:
+\begin{itemize}
+    \item Solve $\dot{\hat{x}}(t) = q(\hat{x}(t), u(t), v(t) = 0, t)$\\
+    for $(k\uminus 1)T \leq t \leq kT$ and $\hat{x}((k\uminus 1)T) = \hat{x}_m(k\uminus 1)$
+    \item Set $\hat{x}_p(k) \defeq \hat{x}(kT)$
+\end{itemize}
+    \item Prior variance update:
+    \begin{itemize}
+        \item $A(t) \defeq \frac{\partial q}{\partial x}(x(t)=\hat{x}(t), u(t), v(t) = 0, t)\\
+        L(t) \defeq \frac{\partial q}{\partial v}(x(t)=\hat{x}(t), u(t), v(t) = 0, t)$
+        \item Solve $\dot{P}(t) = A(t)P(t) + P(t)A^\top(t)+L(t)Q_cL^\top(t)$\\
+        for $(k\uminus 1)T \leq t \leq kT$ and $P((k\uminus 1)T) = P_m(k\uminus 1)$
+  \item Set $P_p(k) \defeq P(kT)$
+    \end{itemize}
+\end{itemize}
+
+\subsubsection*{A Posteriori Update (Measurement Step)}
+\begin{itemize}
+    \item $H(k) = \frac{\partial h_k}{\partial x(k)}(\hat{x}_p(k),\bar{w}(k)), \quad  M(k) = \frac{\partial h_k}{\partial w(k)}(\hat{x}_p(k), \bar{w}(k))$
+    \item $K(k) = P_p(k)H(k)^\top\!\!\left(H(k)P_p(k)H(k)^\top + M(k)R(k)M(k)^\top\right)\inv$
+    \item $\hat{x}_m(k) = \hat{x}_p(k) + K(k)\left[z(k) - h(k)(\hat{x}_p(k), \bar{w}(k)=0)\right]$
+    \item $P_m(k) = \left(\mathbb{I} - K(k) H(k)\right)P_p(k)$
+\end{itemize}
+
+\section*{Monte Carlo Sampling}
+\begin{itemize}
+    \item Appoximating PDF using a large number of samples
+\end{itemize}
+
+\subsection*{Discrete Random Variables}
+\begin{itemize}
+    \item Goal: approximate $p_x(\cdot)$
+    \item Given: $N$ samples $\{y^1,...,y^N\}$ from $p_y(y)$,  $x = g(y)$
+    \begin{align*}
+        p_x(j) \approx \frac{1}{N}\textstyle{\sum}_n \delta(g(y^n) - j).
+    \end{align*}
+\end{itemize}
+
+\subsection*{Continuous Random Variables}
+\begin{itemize}
+    \item Goal: approximate $\text{Pr} (\bar{x} \leq x \leq \bar{x} + \Delta x)$
+    \item Given: $N$ samples $\{y^1,...,y^N\}$ from $p_y(y)$,  $x^n = g(y^n)$, bin size $\Delta x$
+    \begin{align*}
+        &\text{Pr} (\bar{x} \leq x \leq \bar{x} + \Delta x) \approx \frac{1}{N} \textstyle{\sum}_n r_{\bar{x}}^n \\ &r_{\bar{x}}^n = \begin{cases} 1 & \text{if } \bar{x} \leq x^n \leq \bar{x} + \Delta x \\ 0 & \text{otherwise}. \end{cases}
+    \end{align*}
+\end{itemize}
+
+
+\section*{The Particle Filter}
+\begin{itemize}
+    \item Approximation of the Bayesian state estimator for a general nonlinear system and general noise distributions
+\end{itemize}
+
+\subsection*{Process and Measurement Models}
+\begin{itemize}
+    \item $x(k) = q_{k\uminus 1}(x(k\uminus 1), u(k\uminus 1), v(k\uminus 1))$
+    \item $z(k) = h_k(x(k), w(k))$
+\end{itemize}
+
+
+%\vfill\null
+%\columnbreak
+
+
+\subsection*{Notation}
+\begin{align*}
+  \ev{x_0} &= \bar{x}_0 & \ev{v(k\uminus 1)} &= 0 & \ev{w(k)} &= 0  \\
+  \var{x_0} &= P_0 & \var{v(k\uminus 1)} &= Q(k\uminus 1) & \var{w(k)} &= R(k)
+\end{align*}
+where $x_0$, $\{v(k)\}$ and $\{w(k)\}$ are independent and can be DRVs or CRVs with known PDFs
+
+\subsection*{Initialization}
+\begin{itemize}
+    \item Draw $N$ samples $\{ x_m^n(0) \}$ from $p_x(x_0)$
+    \begin{itemize}
+        \item Find $x_m^n(0)$ s.t. $F_{x(0)}(x_m^n(0))=r^n,\ r\sim\mathcal{U}(0,1)$
+    \end{itemize}
+\end{itemize}
+
+\subsection*{Prior Update (Prediction Step)}
+\begin{itemize}
+    \item Draw $N$ samples $\{ v^n(k\uminus 1) \}$ for the process noise
+    \item Propagate the measurement samples $\{ x_m^n(k\uminus 1) \}$ according to the model:
+\begin{align*}
+  x_p^n(k) = q_{k\uminus 1}(x_m^n(k\uminus 1), u(k), v^n(k\uminus 1))
+\end{align*}
+\end{itemize}
+
+\subsection*{A Posteriori Update (Measurement Step)}
+\begin{itemize}
+    \item Given measurement $\bar{z}(k)$, calculate
+    \begin{align*}
+        \beta_n &= \alpha\cdot p_{z\given x}(\bar{z}(k)\given x_p^n(k)),\ \text{with } \alpha = \left( \textstyle\sum_n p_{z\given x}(\bar{z}(k)\given x_p^n(k)) \right)\inv
+    \end{align*}
+    \item Resample particles
+    \begin{itemize}
+        \item Draw $N$ samples $\{ r^n \}$ from $r\sim\mathcal{U}(0,1)$
+        \item Select the particle $\check{n}$ according to
+        \begin{align*}
+            \textstyle{\sum}_{n=1}^{\check{n}-1} \beta_n &< r & \land && \textstyle\sum_{n=1}^{\check{n}} \beta_n &\geq r &\to && x_m^n(k) = x_p^{\check{n}}(k)
+        \end{align*}
+        \item $\beta_n$ is the probability of selecting particle $n$
+        \begin{itemize}
+            \item $\ev[]{x_m(k)}=\sum_{n=1}^N\beta_n(k)\cdot x_p^n(k)$
+        \end{itemize}
+        \item The $N$ new particles $\bar{x}_m^n(k)$ have equal weights and the PDF is:
+        \begin{align*}
+        	p_{x_m(k)}(\xi) \approx \frac{1}{N} \textstyle\sum\limits_{n=1}^N \delta(\xi - \bar{x}_m^n(k)), \quad \forall \xi
+        \end{align*}
+    \end{itemize}
+\end{itemize}
+
+\subsubsection*{Roughening} 
+\begin{itemize}
+    \item Problem: all particles may converge to the same one (sample impoverishment), thus $p_{x_m(k)}$ is no longer represented well
+    \item Prevent this by perturbing particles: ${}^rx_m^n(k) \leftarrow x_m^n(k) + \Delta x^n(k)$
+    \begin{itemize}
+        \item $\Delta x^n(k)$ is from a zero-mean finite-variance distribution, e.g.,
+\begin{align*}
+  \sigma_i = KE_iN^{-1/d}
+\end{align*}
+\begin{itemize}
+    \item $K$ - tuning parameter
+    \item $E_i$ - maximum distance of the particles in the $i$-th dimension
+    \item $N$ - number of particles
+    \item $d$ - dimension of state space
+\end{itemize}
+\end{itemize}
+\end{itemize}
+
+
+\section*{LTI Observer-Based Control}
+
+
+\subsection*{Luenberger (LTI) Observer} 
+\begin{itemize}
+    \item LTI system:
+    \begin{itemize}
+        \item $x(k) = Ax(k\uminus 1) + Bu(k\uminus 1) + v(k\uminus 1)$
+        \item $z(k) = Hx(k) + w(k)$
+    \end{itemize}
+    \item Linear, static-gain observer (aka Luenberger Observer) has KF form:
+    \begin{itemize}
+        \item $\hat{x}(k) = A\hat{x}(k\uminus 1) + Bu(k\uminus 1) + K(z(k) - \hat{z}(k))$
+        \item $\hat{z}(k) = H(A\hat{x}(k\uminus 1) + Bu(k\uminus 1))$
+        \item $e(k) = x(k) - \hat{x}(k) =  (\mathbb{I}-KH)Ae(k\uminus 1)$
+    \end{itemize}
+    \item Note:  $e(k) \to 0$ as $k \to \infty$ iff $(\mathbb{I} - KH) A$ is stable\\
+    If $(A, H)$ is detectable, there exists a $K$ s.t. $(\mathbb{I} - KH) A$ is stable
+    \item $\lambda_i(\mathbb{I} - KH) A$ can't be placed arbitrarily if $(A,H)$ not observable
+\end{itemize}
+
+\subsection*{Static State-Feedback (LQR) Control}
+\begin{itemize}
+    \item Assume perfect state information and a deterministic system:
+    \begin{itemize}
+        \item $x(k) = Ax(k\uminus 1) + Bu(k\uminus 1), \quad z(k) = x(k)$
+    \end{itemize}
+    \item Static feedback law: $u(k) = Fz(k) = Fx(k)$
+    \item Closed-loop dynamics: $x(k) = (A+BF)x(k\uminus 1)$
+    \begin{itemize}
+        \item Stable iff $|\lambda_i(A+BF)|<1$\\
+        Such an $F$ exists iff $(A,B)$ is stabilizable
+    \end{itemize}
+\end{itemize}
+
+\subsubsection*{Pole Placement Design}
+\begin{itemize}
+	\item Place (controllable) poles at desired closed-loop pole locations\\
+	i.e. $F$ is chosen s.t. $\lambda_i(A+BF)$ match the desired ones
+	\item $\lambda_i(A+BF)$ can only be placed arbitrarily if $(A,B)$ is controllable
+\end{itemize}
+
+\subsubsection*{Linear Quadratic Regulator (LQR) Design}
+\begin{itemize}
+    \item $F$ minimizes cost fn. $J_\text{LQR} = \textstyle\sum_{k=0}^\infty x(k)^\top \bar{Q} x(k) + u(k)^\top \bar{R} u(k)$\\
+    With noise: $J_\text{LQR} = \lim_{N\to\infty} \ev{\frac{1}{N}\textstyle\sum_{k=0}^{N-1} x_k^\top \bar{Q} x_k + u_k^\top \bar{R} u_k}$
+    \begin{itemize}
+        \item $\bar{Q} = \bar{Q}^\top \geq 0$ penalizes state deviation
+        \item $\bar{R} = \bar{R}^\top \geq 0$ penalizes control input
+    \end{itemize}
+    \item $F$ found by solving DARE (symmetric, positive definit solution $P$ exists if $(A,B)$ stabilizable and $(A,G)$ detectable with $\bar{Q} = GG^T$)
+    \begin{align*}
+	    P &= A^\top PA + \bar{Q} - A^\top PB(B^\top PB + \bar{R})\inv B^\top PA \\
+	    F &= -(B^\top PB + \bar{R})\inv B^\top PA.
+	\end{align*}
+\end{itemize}
+
+
+\subsection*{Separation Principle}
+\begin{itemize}
+    \item When combining the LTI observer and static state-feedback controller (i.e. $u(k) = F \hat{x}(k)$), it holds that if the estimator dynamics $(\mathbb{I} - KH)A$ and the state-feedback dynamics $(A + BF)$ are both stable, the whole system is stable
+    \item Closed-loop dynamics of whole system:
+    \begin{align*}
+        \mtrx{x(k) \\ e(k)} &= \mtrx{A+BF & -BF \\ 0 & (\mathbb{I} - KH)A}\mtrx{x(k\uminus 1) \\ e(k\uminus 1)}
+    \end{align*}
+    \begin{itemize}
+        \item Eigenvalues of the closed-loop dynamics are given by the eigenvalues of $(I-KH)A$ and $(A+BF)$
+    \end{itemize}
+    \item Process and measurement noise can be included (don't affect stability):
+    \begin{tiny}
+        \begin{align*}
+        \mtrx{x(k) \\ e(k)} &= \mtrx{A+BF & -BF \\ 0 & (\mathbb{I} - KH)A}\mtrx{x(k\uminus 1) \\ e(k\uminus 1)}+\mtrx{\mathbb{I}\\\mathbb{I} - KH}v(k\uminus 1)+\mtrx{0\\-K}w(k)
+    \end{align*}
+    \end{tiny}
+    \item Does not generally hold for nonlinear systems
+\end{itemize}
+
+
+\section*{Misc}
+\begin{itemize}
+    \item Compute sum of two RV, i.e. $z=x+w$, using sum rule:
+    \begin{align*}
+    	f(z)=\textstyle\int_{-\infty}^{\infty} f(z\given x) p(x) dx, \quad f(z\given x)=f_w(z-x)
+    \end{align*}
+    \item $p_{x_m(k)}(\xi)\approx \sum_{n=1}^N\beta_n \delta(\xi-x_p^n(k))=\dfrac{1}{N}\sum_{n=1}^N\delta(\xi-x_m^n(k))$\\
+    After resampling, each particle has the same probability of $\dfrac{1}{N}$
+    \item $\sum\limits_{k = 0}^\infty {ar^{k} = \frac{a}{{1 - r}}}$, for $|r|<1, \quad \sum\limits_{k = 0}^{n -1}{ar^{k} = a\frac{1-r^n}{{1 - r}}}$, for $|r|<1$
+    \item 
+    $z= \begin{bmatrix}
+    z_1 \\ z_2
+    \end{bmatrix}$ then $P(z)==P(z_1,z_2)$
+    \\
+    $z_i=x+w_i$, then $P_{z_1,z_2|x}(z_1,z_2|x)=P_{w_1,w_2}(z_1-x,z_2-x)=P_{w_1}(z_1-x)P_{w_2}(z_2-x)$
+\end{itemize}
+
+
+\end{multicols*}
+
+\end{document}
